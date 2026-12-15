@@ -1,0 +1,39 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - name: Test native storage and exports
+        run: |
+          $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=/build"
+          cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+      - name: Build Windows x64 app and NSIS installer
+        run: npm run installer
+      - name: Check both languages with a temporary Chrome profile
+        run: npm run test:browser
+      - name: Verify installer output and lockfiles
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $setup = Get-Item "src-tauri/target/release/bundle/nsis/Cashify_${version}_x64-setup.exe"
+          if ($setup.VersionInfo.ProductVersion -ne $version) { throw 'Setup version mismatch' }
+          git diff --exit-code -- package-lock.json src-tauri/Cargo.lock

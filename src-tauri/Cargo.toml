@@ -1,0 +1,17 @@
+[package]
+name = "cashify"
+version = "0.4.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+rfd = { version = "0.17", default-features = false }
+
+[profile.release]
+strip = true
+opt-level = "s"
