@@ -1,46 +1,111 @@
-<p align="center"><img src="brand.svg" alt="" width="88" height="88"></p>
+<p align="center"><img src="brand.svg" alt="Cashify logo" width="72" height="72"></p>
 <h1 align="center">Cashify</h1>
 <p align="center"><strong>Your Personal Cash App</strong></p>
 <p align="center">
-  <a href="https://github.com/xAliSlayer/Cashify/actions/workflows/windows.yml"><img src="https://github.com/xAliSlayer/Cashify/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows build and tests on main"></a>
+  <a href="https://github.com/xAliSlayer/Cashify/releases/latest"><strong>Download for Windows</strong></a> · <a href="README.fa.md">راهنمای فارسی</a> · <a href="#build-from-source">Build from source</a>
 </p>
 <p align="center">
-  <strong>English</strong> · <a href="README.fa.md" dir="rtl">راهنمای فارسی</a> · <a href="#quick-start">Quick start</a> · <a href="#build-from-source-on-windows">Windows build</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/xAliSlayer/Cashify/actions/workflows/windows.yml"><img src="https://github.com/xAliSlayer/Cashify/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows build and tests"></a>
 </p>
 
-**How much can I spend today and still stay within budget?** Cashify answers that question using your account balances, savings goals and the days left in the Jalali month. Preview a purchase to see how the answer changes before you record it.
+Cashify is a personal finance app for **Windows**. Track your accounts, income and expenses, set budgets and savings goals, and preview a purchase before recording it.
 
-Cashify runs on **Windows x64** and keeps your ledger on your PC. Both the Persian and English interfaces use whole tomans and Jalali dates. No sign-up or bank connection is required.
+Your ledger stays on your PC. The app supports **Persian and English**, uses **Jalali dates and tomans** in both languages, and requires no sign-up or bank connection.
 
-<p dir="rtl" align="right">با Cashify دخل‌وخرجت رو به تومان ثبت کن و قبل از خرید ببین تا آخر ماه چقدر برای هر روزت می‌مونه. <a href="README.fa.md">راهنمای فارسی</a></p>
+![Cashify overview in English with fictional demo accounts](docs/overview-en.png)
 
-![English overview with the demo ledger, balance trend and monthly budget](docs/overview-en.png)
+<p align="center">Demo data · <a href="docs/dashboard.png">Persian interface</a> · <a href="#screenshots">More screenshots</a></p>
 
-<p align="center"><em>Fictional accounts in the demo ledger</em> · <a href="docs/dashboard.png">Persian overview</a> · <a href="docs/language.png">Language chooser</a></p>
+## Download and get started
 
-## What if I buy it?
+The current release is [Cashify 0.4.0](https://github.com/xAliSlayer/Cashify/releases/tag/v0.4.0), a Windows x64 preview.
 
-In the example above, there are **7 days left** in Azar, including today. A **3,500,000 toman** purchase would reduce the daily allowance by 500,000 tomans.
+1. Download and run the [Windows installer](https://github.com/xAliSlayer/Cashify/releases/download/v0.4.0/Cashify_0.4.0_x64-setup.exe).
+2. Choose **English** or **فارسی** on first launch.
+3. Add your first account and its opening balance, or choose **Try the demo** to explore with fictional data.
+
+Prefer to run the app directly? Download [Cashify.exe](https://github.com/xAliSlayer/Cashify/releases/latest/download/Cashify.exe). It requires Microsoft Edge WebView2; the installer can download WebView2 if needed. Both versions use the same local ledger.
+
+The preview is unsigned. Download checksums and upgrade notes are available on the [release page](https://github.com/xAliSlayer/Cashify/releases/tag/v0.4.0). Before updating, save a JSON backup from Settings.
+
+## What you can do
+
+- **Track accounts and transactions.** Record income and expenses, transfer money between accounts, and repeat an entry as an editable draft.
+- **Set budgets and savings goals.** Use monthly and category limits, with a warning at 80% of a cap.
+- **See your daily allowance.** Find out how much you can spend each day based on your balance, savings goals and the remaining monthly budget.
+- **Preview a purchase.** Compare your balance, budget use and daily allowance before saving an expense.
+- **Explore spending.** Use balance trends, category reports and an interactive Jalali calendar to inspect individual days.
+- **Find and export transactions.** Filter by account, type, category or date, then export every match to CSV.
+
+## Purchase preview
+
+On **Overview**, select **What if I buy it?** and enter an amount. The comparison and planet ring update as you type. Select **Review expense** to continue to an editable form. Only saving that form changes your ledger.
+
+<details>
+<summary>A worked example from the demo</summary>
+
+With seven days left in the month, including today, a 3,500,000 toman purchase changes the demo ledger as follows:
 
 | Demo ledger | Before | After purchase |
 | :--- | ---: | ---: |
 | Total balance (tomans) | 55,070,000 | 51,570,000 |
 | Monthly budget left (tomans) | 7,570,000 | 4,070,000 |
 | Budget used | 72% | 85% |
-| **Daily allowance (tomans)** | **1,081,428** | **581,428** |
+| Daily allowance (tomans) | 1,081,428 | 581,428 |
 
-On **Overview**, select **What if I buy it?** and enter an amount and category. The planet’s ring previews the new budget usage. Close the preview to discard it, or select **Review expense** to choose an account. Only saving the form changes the ledger.
+Cashify sets aside savings goals and divides the available balance by the remaining days, rounding down. If you set a monthly cap, the calculation uses the smaller of your available balance and the budget left. Category caps trigger alerts without reducing the allowance a second time. Unrecorded future income and bills are outside this calculation.
 
-<p align="center">
-  <a href="docs/purchase.png"><img src="docs/purchase.png" width="32%" alt="Purchase preview with a side-by-side comparison"></a>
-  <a href="docs/calendar.png"><img src="docs/calendar.png" width="32%" alt="Jalali spending calendar with a day selected"></a>
-  <a href="docs/transaction-entry.png"><img src="docs/transaction-entry.png" width="32%" alt="Expense form ready for review"></a>
-</p>
-<p align="center">Purchase preview · Spending calendar · Transaction entry</p>
+</details>
 
-## Quick start
+## Screenshots
 
-**Try the interface in a browser** with Git, Node.js 26 and npm:
+<details>
+<summary>Purchase preview, calendar, transaction entry and language chooser</summary>
+
+**Purchase preview**
+
+![Balance and daily allowance before and after a purchase](docs/purchase.png)
+
+**Spending calendar**
+
+![Jalali calendar with a day's transactions](docs/calendar.png)
+
+**Transaction entry**
+
+![Expense form with account, amount, category and date](docs/transaction-entry.png)
+
+**Language chooser**
+
+![First-launch Persian and English language choice](docs/language.png)
+
+</details>
+
+## Your data and backups
+
+Cashify stores your ledger locally. **The database, JSON backups and CSV exports are unencrypted.** Keep backups private; hiding the balance on screen does not encrypt it.
+
+Use **Settings → Backup & export → Save backup** before updating, restoring or uninstalling. JSON backups contain your accounts, transactions, budgets and goals. **Restore backup** shows a comparison before replacing your ledger. CSV is for spreadsheets and cannot restore a ledger; its headers, transaction types and categories stay in Persian in both interface languages.
+
+<details>
+<summary>Storage and recovery details</summary>
+
+The Windows ledger is stored at:
+
+```text
+%LOCALAPPDATA%\app.cashify.finance\cashify.sqlite3
+```
+
+The installer and standalone EXE share this ledger. Moving the EXE does not move your data. Language and display preferences stay on the device and are separate from JSON backups.
+
+The app retains three saves in total. **Settings → Previous versions** lets you compare and restore either of the two earlier saves as a new revision. Backups from 0.1.0 through 0.3.0 are supported. If another window saves first, reopen the stale window to load the latest revision.
+
+</details>
+
+## Build from source
+
+### Browser preview
+
+With Git, Node.js 26 and npm installed:
 
 ```powershell
 git clone https://github.com/xAliSlayer/Cashify.git
@@ -49,61 +114,31 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
-Open [127.0.0.1:1420](http://127.0.0.1:1420), choose **English** or **فارسی**, then select **Try the demo**. Demo edits disappear when you leave. The browser preview uses separate browser storage and never opens the desktop database.
+Open [127.0.0.1:1420](http://127.0.0.1:1420), select a language and choose **Try the demo**. The browser preview uses its own storage and does not open the desktop ledger. Demo changes disappear when you leave the demo.
 
-**Use the Windows app** by [building from source](#build-from-source-on-windows) or checking [Releases](https://github.com/xAliSlayer/Cashify/releases) for published builds. For the [0.4.0 preview](docs/releases/v0.4.0.md), the per-user installer can download Microsoft Edge WebView2 if needed. The standalone `Cashify.exe` requires WebView2. Both are unsigned and use the same local ledger.
+### Windows app
 
-To start your own ledger, add an account and its opening balance. You can switch languages at any time on **Overview** or under **Settings → Display → Language**. Cashify remembers the choice separately from your financial data.
+Also install stable Rust for `x86_64-pc-windows-msvc`, Visual Studio C++ Build Tools with the Windows SDK, and WebView2. See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
-## Everyday use
-
-- **Accounts and transfers.** Record income and expenses, move money between accounts, or repeat an entry as an editable draft dated today. Transfers update both balances without counting as income or spending.
-- **Budgets and goals.** Reserve savings without moving money. Set monthly and category limits, get a warning at 80%, and see the excess in red if you go over. Enter zero to remove a limit.
-- **Balance trends and reports.** Compare closing balances over 7, 30 or 90 days on Overview. In Reports, the calendar starts on Saturday. Deeper coral indicates higher spending, mint dots mark income and lilac dots mark transfers. Select a day or category to inspect its transactions.
-- **Search and export.** Filter by account, type, category or date range. Totals and CSV exports include every match, even beyond the first 50 visible rows.
-
-<details>
-<summary><strong>How is the daily allowance calculated?</strong></summary>
-
-Cashify subtracts money reserved for savings goals from your balance. If you set a monthly cap, it uses the smaller of that available balance and the budget left. It divides the result by the remaining days in the Jalali month, including today, and rounds down to whole tomans. The allowance never falls below zero.
-
-In the example, 4,070,000 tomans divided by 7 days gives 581,428 tomans per day. Category caps only trigger alerts. Future income and bills you haven’t recorded are outside the calculation.
-
-</details>
-
-## Data and backups
-
-> [!IMPORTANT]
-> **The database and exported files are unencrypted.** Before upgrading, restoring or uninstalling, use **Settings → Backup & export → Save backup**. Keep the JSON file private. The eye button only hides balances on screen.
-
-Windows stores the ledger in `%LOCALAPPDATA%\app.cashify.finance\cashify.sqlite3` as JSON snapshots in SQLite. The document limit is 32 MiB. If another window saves first, reopen the stale window to load the latest revision. Running the standalone EXE uses this same location, even if you move the EXE.
-
-- **JSON** backs up the current ledger, including accounts, transactions, budgets and goals. Language, display preferences and revision history stay on the device. Backups from 0.1.0 through 0.3.0 are supported. **Restore backup** validates the file and shows a comparison before replacing your ledger.
-- **Recovery.** Open **Settings → Previous versions** to compare up to two earlier saves with your current ledger. **Confirm and replace** restores the selected version as a new revision. Cashify retains three revisions in total.
-- **CSV** exports transactions for spreadsheets. Settings exports all transactions; Transactions exports the filtered results. The UTF-8 file uses Persian headers, types and categories in both languages. CSV cannot restore a ledger. Windows exports are written to a temporary file and synced before replacing an existing file.
-
-## Build from source on Windows
-
-Install Node.js 26 with npm, stable Rust for `x86_64-pc-windows-msvc`, Visual Studio C++ Build Tools with the Windows SDK, and WebView2. See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). The first build downloads dependencies and NSIS tools.
-
-From the project root, run the following commands. Skip `npm ci` if you already ran it in [Quick start](#quick-start).
+After cloning the repository and installing npm dependencies as above, run these commands from the project root:
 
 ```powershell
-npm ci --ignore-scripts --no-audit --no-fund
 npm test
 cargo test --release --locked --manifest-path src-tauri/Cargo.toml
 npm run installer
 ```
 
-The [build script](scripts/installer.mjs) checks for embedded notices and remaps local Rust source paths. The two outputs are:
+Build outputs:
 
 - App: `src-tauri/target/release/cashify.exe`
 - Installer: `src-tauri/target/release/bundle/nsis/Cashify_0.4.0_x64-setup.exe`
 
-Run `npm run test:browser` after `npm run installer` or `npm run build`. It requires Google Chrome and uses a temporary profile with fictional ledgers. The [Windows workflow](.github/workflows/windows.yml) runs the tests and builds the installer on pushes and pull requests to `main` or by manual dispatch. It has read-only repository access.
+With Google Chrome installed, run `npm run test:browser` after building to check both languages with temporary demo profiles. The [Windows workflow](.github/workflows/windows.yml) runs the tests and builds the installer on pushes and pull requests to `main`.
 
-For native development, `npm run tauri -- dev` opens the same desktop ledger as the installed build. Use the demo ledger for screenshots and issue reports.
+`npm run tauri -- dev` opens the same desktop ledger as the installed app. Use the demo for screenshots and issue reports.
 
-## Third-party software
+## Project information
 
-React, TypeScript, Vazirmatn, Lucide and Three.js power the interface. Tauri hosts it, and Rust handles SQLite transactions and exports. See [frontend notices](FRONTEND-NOTICES.txt) and [Windows notices](NATIVE-NOTICES.txt) for the dependencies' terms. These notices do not grant a license to Cashify itself.
+Built with React, TypeScript, Tauri, Rust and SQLite. See the [changelog](CHANGELOG.md) and [release notes](docs/releases/v0.4.0.md) for version details.
+
+Dependency terms are listed in [frontend notices](FRONTEND-NOTICES.txt) and [Windows notices](NATIVE-NOTICES.txt). They do not grant a license to Cashify itself.
