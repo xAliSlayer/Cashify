@@ -56,7 +56,7 @@ export async function readBackup(source: Blob, day: number) {
   if (source.size > maxBytes) throw new Error('Oversized backup')
   const text = new TextDecoder('utf-8', { fatal: true }).decode(await source.arrayBuffer())
   const data = validate(JSON.parse(text))
-  if (data.entries.some((e) => e.date > day)) throw new Error('Future transaction')
+  if (data.entries.some((e) => e.date > day)) throw new LedgerError('backupFuture')
   return data
 }
 

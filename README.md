@@ -18,15 +18,15 @@ Your ledger stays on your PC. The app supports **Persian and English**, uses **J
 
 ## Download and get started
 
-The current release is [Cashify 0.4.0](https://github.com/xAliSlayer/Cashify/releases/tag/v0.4.0), a Windows x64 preview.
+The current release is [Cashify 0.5.0](https://github.com/xAliSlayer/Cashify/releases/tag/v0.5.0), a Windows x64 preview.
 
-1. Download and run the [Windows installer](https://github.com/xAliSlayer/Cashify/releases/download/v0.4.0/Cashify_0.4.0_x64-setup.exe).
+1. Download and run the [Windows installer](https://github.com/xAliSlayer/Cashify/releases/download/v0.5.0/Cashify_0.5.0_x64-setup.exe).
 2. Choose **English** or **فارسی** on first launch.
 3. Add your first account and its opening balance, or choose **Try the demo** to explore with fictional data.
 
 Prefer to run the app directly? Download [Cashify.exe](https://github.com/xAliSlayer/Cashify/releases/latest/download/Cashify.exe). It requires Microsoft Edge WebView2; the installer can download WebView2 if needed. Both versions use the same local ledger.
 
-The preview is unsigned. Download checksums and upgrade notes are available on the [release page](https://github.com/xAliSlayer/Cashify/releases/tag/v0.4.0). Before updating, save a JSON backup from Settings.
+The preview is unsigned. Download checksums and upgrade notes are available on the [release page](https://github.com/xAliSlayer/Cashify/releases/tag/v0.5.0). Before updating, save a JSON backup from Settings.
 
 ## What you can do
 
@@ -34,7 +34,8 @@ The preview is unsigned. Download checksums and upgrade notes are available on t
 - **Set budgets and savings goals.** Use monthly and category limits, with a warning at 80% of a cap.
 - **See your daily allowance.** Find out how much you can spend each day based on your balance, savings goals and the remaining monthly budget.
 - **Preview a purchase.** Compare your balance, budget use and daily allowance before saving an expense.
-- **Explore spending.** Use balance trends, category reports and an interactive Jalali calendar to inspect individual days.
+- **Plan payments.** Track debts and receivables, set reminders for weekly or monthly expenses and follow installment progress. Review each payment before saving it.
+- **Explore spending.** Compare income and expenses with the previous month, see category totals and open individual days in the Jalali calendar.
 - **Find and export transactions.** Filter by account, type, category or date, then export every match to CSV.
 
 ## Purchase preview
@@ -84,7 +85,7 @@ Cashify sets aside savings goals and divides the available balance by the remain
 
 Cashify stores your ledger locally. **The database, JSON backups and CSV exports are unencrypted.** Keep backups private; hiding the balance on screen does not encrypt it.
 
-Use **Settings → Backup & export → Save backup** before updating, restoring or uninstalling. JSON backups contain your accounts, transactions, budgets and goals. **Restore backup** shows a comparison before replacing your ledger. CSV is for spreadsheets and cannot restore a ledger; its headers, transaction types and categories stay in Persian in both interface languages.
+Use **Settings → Backup & export → Save backup** before updating, restoring or uninstalling. JSON backups contain your accounts, transactions, budgets, goals and plans. **Restore backup** shows a comparison before replacing your ledger. CSV is for spreadsheets and cannot restore a ledger. Its headers, transaction types and categories stay in Persian in both interface languages.
 
 <details>
 <summary>Storage and recovery details</summary>
@@ -97,7 +98,7 @@ The Windows ledger is stored at:
 
 The installer and standalone EXE share this ledger. Moving the EXE does not move your data. Language and display preferences stay on the device and are separate from JSON backups.
 
-The app retains three saves in total. **Settings → Previous versions** lets you compare and restore either of the two earlier saves as a new revision. Backups from 0.1.0 through 0.3.0 are supported. If another window saves first, reopen the stale window to load the latest revision.
+The app retains three saves in total. **Settings → Previous versions** lets you compare and restore either of the two earlier saves as a new revision. Backups from 0.1.0 through 0.4.0 are supported. If Cashify can identify the latest save but cannot read its contents, you can restore a JSON backup from the error screen. If another window saves first, reopen the stale window to load the latest revision.
 
 </details>
 
@@ -131,7 +132,7 @@ npm run installer
 Build outputs:
 
 - App: `src-tauri/target/release/cashify.exe`
-- Installer: `src-tauri/target/release/bundle/nsis/Cashify_0.4.0_x64-setup.exe`
+- Installer: `src-tauri/target/release/bundle/nsis/Cashify_0.5.0_x64-setup.exe`
 
 With Google Chrome installed, run `npm run test:browser` after building to check both languages with temporary demo profiles. The [Windows workflow](.github/workflows/windows.yml) runs the tests and builds the installer on pushes and pull requests to `main`.
 
@@ -139,6 +140,6 @@ With Google Chrome installed, run `npm run test:browser` after building to check
 
 ## Project information
 
-Built with React, TypeScript, Tauri, Rust and SQLite. See the [changelog](CHANGELOG.md) and [release notes](docs/releases/v0.4.0.md) for version details.
+Built with React, TypeScript, Tauri, Rust and SQLite. See the [changelog](CHANGELOG.md) and [release notes](docs/releases/v0.5.0.md) for version details.
 
 Dependency terms are listed in [frontend notices](FRONTEND-NOTICES.txt) and [Windows notices](NATIVE-NOTICES.txt). They do not grant a license to Cashify itself.

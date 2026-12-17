@@ -25,7 +25,7 @@ test('old UTF-8 backups load; invalid, oversized and future-dated files are reje
   const b = sample(day)
   delete b.categoryLimits
   assert.deepEqual(await readBackup(new Blob(['\uFEFF', JSON.stringify(b)]), day), b)
-  await assert.rejects(readBackup(new Blob([JSON.stringify(b)]), day - 1), /Future/)
+  await assert.rejects(readBackup(new Blob([JSON.stringify(b)]), day - 1), e => e.key === 'backupFuture')
   await assert.rejects(readBackup(new Blob(['{}']), day))
   await assert.rejects(readBackup(new Blob([new Uint8Array([0xff])]), day))
   await assert.rejects(readBackup({ size: maxBytes + 1 }, day), /Oversized/)

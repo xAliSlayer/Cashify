@@ -12,7 +12,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react'
-import { capState, categories, categorySpending, price, purchasePlan, totals, trend, type Entry, type Ledger } from './finance.ts'
+import { capState, categories, categorySpending, previousMonth, price, purchasePlan, totals, trend, type Entry, type Ledger } from './finance.ts'
 import { useLocale } from './Language'
 import { Amount } from './Editor'
 import { MonthSwitch, SpendingCalendar } from './Jalali'
@@ -422,7 +422,7 @@ export function Reports({ book, day, mask, drill }: {
   drill: (kind: 'income' | 'expense' | '', category: string, first: number, last: number) => void
 }) {
   const [offset, setOffset] = useState(0)
-  const { t, types, categoryName, text, fmt, months, dir, en, percent: percentText } = useLocale()
+  const { t, types, categoryName, text, fmt, months, dir, en, percent: percentText, dateText, monthName } = useLocale()
   const compact = (n: number) => Math.abs(n) >= 1e9
     ? fmt(Math.round(n / 1e8) / 10) + text(' م‌م', 'B')
     : Math.abs(n) >= 1e6
@@ -434,6 +434,7 @@ export function Reports({ book, day, mask, drill }: {
   for (const e of p.rows)
     if (e.kind === kind) groups.set(e.category, (groups.get(e.category) ?? 0) + e.amount)
   const rows = [...groups.entries()].sort((a, b) => b[1] - a[1])
+  const before = previousMonth(book, day, offset)
   const periods = Array.from({ length: 6 }, (_, i) => totals(book, day, offset + i - 5))
   const max = Math.max(1, ...periods.flatMap((m) => [m.spent, m.income]))
   return (
@@ -456,6 +457,28 @@ export function Reports({ book, day, mask, drill }: {
           </div>
         ))}
       </div>
+      <section className="panel block monthly-comparison" key={p.key}>
+        <h2>{t.compared} {monthName(before)}{before.end < before.last && ` · ${t.until} ${dateText(before.end)}`}</h2>
+        <div className="columns equal">
+          {(['income', 'spent'] as const).map(key => {
+            const delta = p[key] - before[key]
+            const scale = Math.max(p[key], before[key], 1)
+            return <div key={key}>
+              <div className="between wrap">
+                <b>{key === 'income' ? types.income : t.expenses}</b>
+                <span className={!delta ? 'muted' : (delta > 0) === (key === 'income') ? 'green' : 'coral'}>
+                  <Money n={delta} signed />
+                </span>
+              </div>
+              {[p, before].map(m => <div className="compare-line" key={m.key}>
+                <small>{months[m.month - 1]}</small>
+                <progress value={m[key]} max={scale} aria-label={monthName(m)} />
+                <Money n={m[key]} />
+              </div>)}
+            </div>
+          })}
+        </div>
+      </section>
       <SpendingCalendar key={p.key} month={p} day={day} openDay={(date) => drill('', '', date, date)} />
       <div className="columns equal">
         <section className="panel block">

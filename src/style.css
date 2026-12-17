@@ -323,6 +323,8 @@ p {
 }
 .toast.preference-error {
   display: flex;
+  max-width: min(94vw, 640px);
+  width: max-content;
   align-items: center;
   gap: 10px;
   background: #31251b;
@@ -1095,6 +1097,10 @@ form .error {
 }
 .fatal {
   min-height: 100vh;
+  max-height: 100dvh;
+  overflow: auto;
+  justify-content: safe center;
+  text-align: center;
 }
 input,
 select {
@@ -1456,6 +1462,91 @@ input::placeholder {
 .metric > small {
   display: block;
   margin-bottom: 6px;
+}
+.reminder {
+  width: 100%;
+  padding: 13px var(--pad);
+  gap: 12px;
+  background: linear-gradient(115deg, #182329, #191d2b);
+  border-color: #33404b;
+  font-size: 14px;
+  animation: appear .22s ease-out;
+}
+.reminder bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-inline-end: auto;
+}
+.reminder:hover {
+  border-color: var(--mint);
+}
+.plan-stats b {
+  display: block;
+  font-size: clamp(18px, 1.65vw, 24px);
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  animation: number-change .22s ease-out;
+}
+.planner > .between {
+  margin-bottom: 16px;
+}
+.plan-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(108px, .85fr) minmax(0, 1.2fr) minmax(160px, auto);
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  font-size: 14px;
+  animation: appear .25s ease-out;
+}
+.plan-row > div:not(.line) {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.plan-row .line { justify-content: end; }
+.plan-row .ghost { padding: 6px 12px; min-height: 38px; font-size: 13px; }
+.plan-row progress { margin: 3px 0 0; height: 5px; }
+.planner p { font-size: 13px; }
+.planner > p:first-of-type { border-top: 1px solid var(--line); padding-top: 14px; }
+.monthly-comparison h2 { margin-bottom: 14px; }
+.monthly-comparison .equal > div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(36px, 1fr) minmax(0, max-content);
+  column-gap: 10px;
+}
+.monthly-comparison .between { grid-column: 1 / -1; }
+.monthly-comparison .equal > div + div {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: var(--gap);
+}
+.compare-line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  font-size: 13px;
+  margin-top: 10px;
+  animation: appear .28s ease-out;
+}
+.compare-line progress { margin: 0; min-width: 0; }
+.compare-line:nth-child(2) progress::-webkit-progress-value { background: var(--mint); }
+.monthly-comparison .money { white-space: normal; flex-wrap: wrap; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 980px) {
+  .plan-row { gap: 9px; font-size: 13px; }
+  .plan-row .line { gap: 3px; }
+  .plan-row .ghost { padding-inline: 8px; }
+  .compare-line { font-size: 12px; }
+}
+@media (max-height: 720px) {
+  aside { gap: 12px; padding-block: 14px; }
+  .brand { margin-bottom: 4px; }
+  aside button { min-height: 40px; padding-block: 8px; }
+  nav, .sidefoot { gap: 4px; }
+  .sidefoot { padding-top: 8px; }
 }
 .barrow {
   display: block;

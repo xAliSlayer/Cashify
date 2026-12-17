@@ -6,10 +6,11 @@ import { useLocale } from './Language'
 
 type Month = ReturnType<typeof period>
 
-export function MonthSwitch({ day, offset, setOffset }: {
+export function MonthSwitch({ day, offset, setOffset, future = false }: {
   day: number
   offset: number
   setOffset: (n: number) => void
+  future?: boolean
 }) {
   const { t, monthName } = useLocale()
   const { year, month } = period(day, offset)
@@ -22,7 +23,7 @@ export function MonthSwitch({ day, offset, setOffset }: {
       <button type="button" className="month" title={t.month} aria-live="polite" onClick={() => setOffset(0)}>
         {monthName({ year, month })}
       </button>
-      <button type="button" aria-label={t.nextMonth} className="icon" disabled={offset >= 0}
+      <button type="button" aria-label={t.nextMonth} className="icon" disabled={future ? year === 1599 && month === 12 : offset >= 0}
         onClick={() => setOffset(offset + 1)}>
         <ChevronLeft />
       </button>
@@ -30,12 +31,13 @@ export function MonthSwitch({ day, offset, setOffset }: {
   )
 }
 
-function DayGrid({ month, day, selected, pick, activity }: {
+function DayGrid({ month, day, selected, pick, activity, future = false }: {
   month: Month
   day: number
   selected: number
   pick: (date: number) => void
   activity?: ReturnType<typeof calendarDays>
+  future?: boolean
 }) {
   const firstColumn = weekIndex(month.first) + 1
   const { en, weekdays, dateText, digits, fmt, monthName, text, money, entriesCount } = useLocale()
@@ -53,7 +55,7 @@ function DayGrid({ month, day, selected, pick, activity }: {
         return (
           <button type="button" key={date} className="calendar-day" data-date={dateText(date, true)}
             aria-current={date === day ? 'date' : undefined} aria-pressed={selected === date}
-            aria-label={label + summary} title={label + summary} disabled={date > day}
+            aria-label={label + summary} title={label + summary} disabled={!future && date > day}
             style={{
               gridColumnStart: i === 0 ? firstColumn : undefined,
               backgroundColor: heat ? `rgb(239 104 92 / ${0.12 + heat * 0.46})` : undefined,
@@ -69,18 +71,19 @@ function DayGrid({ month, day, selected, pick, activity }: {
   )
 }
 
-function Picker({ label, day, value, choose, close }: {
+function Picker({ label, day, value, choose, close, future }: {
   label: string
   day: number
   value: string
   choose: (value: string) => void
   close: () => void
+  future: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { t, dateText } = useLocale()
   const selected = parseDate(value)
   const [offset, setOffset] = useState(() => {
-    if (!Number.isFinite(selected) || selected > day) return 0
+    if (!Number.isFinite(selected) || (!future && selected > day)) return 0
     const start = period(selected), now = period(day)
     return (start.year - now.year) * 12 + start.month - now.month
   })
@@ -97,8 +100,8 @@ function Picker({ label, day, value, choose, close }: {
         <b>{label}</b>
         <button type="button" className="icon" aria-label={t.closeCalendar} onClick={close}><X /></button>
       </div>
-      <MonthSwitch {...{ day, offset, setOffset }} />
-      <DayGrid day={day} selected={selected} month={period(day, offset)} pick={(date) => {
+      <MonthSwitch {...{ day, offset, setOffset, future }} />
+      <DayGrid day={day} selected={selected} month={period(day, offset)} future={future} pick={(date) => {
         choose(dateText(date, true))
         close()
       }} />
@@ -108,7 +111,7 @@ function Picker({ label, day, value, choose, close }: {
 
 export function DateField({ day, name, label, value, change, invalid }: {
   day: number
-  name: 'date' | 'from' | 'until'
+  name: 'date' | 'from' | 'until' | 'start'
   label: string
   value: string
   change: (value: string) => void
@@ -119,7 +122,7 @@ export function DateField({ day, name, label, value, change, invalid }: {
   const id = useId()
   const entry = name === 'date'
   return (
-    <div className={entry ? 'date-entry' : 'range'}>
+    <div className={entry || name === 'start' ? 'date-entry' : 'range'}>
       <label htmlFor={id}>{label}</label>
       <div className="date-line">
         <div className="date-control">
@@ -137,7 +140,7 @@ export function DateField({ day, name, label, value, change, invalid }: {
           ))}
         </div>}
       </div>
-      {open && <Picker {...{ day, label, value }} choose={change} close={() => setOpen(false)} />}
+      {open && <Picker {...{ day, label, value }} future={name === 'start'} choose={change} close={() => setOpen(false)} />}
     </div>
   )
 }

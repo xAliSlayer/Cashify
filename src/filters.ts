@@ -17,11 +17,12 @@ export const cleared: Filters = {
 const normalize = (s: string) =>
   latin(s).toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\s٬,\u200c]/g, '')
 
-export function entryIndex(book: Ledger, recent = false) {
+export function entryIndex(book: Ledger, recentThrough?: number) {
   const names = new Map(book.accounts.map((a) => [a.id, a.name]))
   const months = new Set<string>()
-  const ordered = [...book.entries].sort((a, b) => b.date - a.date)
-  const rows = (recent ? ordered.slice(0, 5) : ordered).map((entry) => {
+  const ordered = recentThrough === undefined ? [...book.entries] : book.entries.filter(e => e.date <= recentThrough)
+  ordered.sort((a, b) => b.date - a.date)
+  const rows = (recentThrough === undefined ? ordered : ordered.slice(0, 5)).map((entry) => {
     const date = dateText(entry.date, true)
     const month = date.slice(0, 7)
     months.add(month)

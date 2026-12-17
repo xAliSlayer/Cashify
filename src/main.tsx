@@ -6,6 +6,7 @@ import {
   ArrowDownRight,
   BriefcaseBusiness,
   CalendarDays,
+  CalendarClock,
   CarFront,
   ChartSpline,
   Check,
@@ -45,6 +46,7 @@ import {
   demoView,
   empty,
   sample,
+  schedule,
   today,
   totals,
   type Ledger,
@@ -57,6 +59,7 @@ import { LedgerError, type Language, type Message } from './locale.ts'
 import { DateField } from './Jalali'
 import { Budget, CategoryCaps, Hero, Money, Planet, Reports, Trend } from './visuals'
 import { Editor, type Edit } from './Editor'
+import { Planner, Reminders } from './Planner'
 import { exportBook, listRevisions, loadBook, readBackup, saveBook, UnreadableSnapshot } from './storage'
 import mark from '../brand.svg'
 
@@ -66,6 +69,7 @@ const nav = [
   ['accounts', WalletCards],
   ['budgets', Target],
   ['reports', ChartSpline],
+  ['plans', CalendarClock],
   ['settings', Settings2],
 ] as const
 const icons: Record<string, typeof Coffee> = {
@@ -102,7 +106,7 @@ function Entries({
   const [preset, setPreset] = useState<Preset | null>(null)
   const applied = useMemo(() => preset ? { ...filters, ...presetRange(day, preset) } : filters, [day, filters, preset])
   const [limit, expand] = useState(50)
-  const index = useMemo(() => entryIndex(book, !all), [book, all])
+  const index = useMemo(() => entryIndex(book, all ? undefined : day), [book, all, day])
   const { names, months } = index
   const { entries: items, month, invalid, income, spent, net } = useMemo(
     () => results(index, applied), [index, applied],
@@ -239,7 +243,7 @@ function Entries({
             <Money n={e.kind === 'expense' ? -e.amount : e.amount} signed={e.kind === 'income'} />
             <ChevronLeft size={15} />
           </button>
-          {all && <button className="link repeat" onClick={() => edit({ type: 'entry', draft: { ...e, date: day } })}>
+          {all && <button className="link repeat" onClick={() => edit({ type: 'entry', draft: { ...e, date: day, payment: undefined } })}>
             <Repeat2 /> {t.repeat}
           </button>}
           </div>
@@ -335,6 +339,7 @@ function PreviousVersions({ revision, preview }: {
 }
 
 const maskKey = 'cashify.mask'
+const motionKey = 'cashify.motion'
 
 function App() {
   const { t, language, dateText, digits, money, text } = useLocale()
@@ -351,6 +356,7 @@ function App() {
   const [notice, tell] = useState<Message | ''>(''),
     [error, fail] = useState<Message | ''>('')
   const [motion, setMotion] = useState(motionPreference)
+  const [unsaved, setUnsaved] = useState<Record<string, string>>({})
   const main = useRef<HTMLElement>(null),
     file = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -362,7 +368,11 @@ function App() {
         setBroken(true)
       })
     const onPreference = (e: StorageEvent) => {
-      if (e.key === maskKey) setMask(e.newValue === 'on')
+      const key = e.key
+      if (key !== maskKey && key !== motionKey) return
+      if (key === maskKey) setMask(e.newValue === 'on')
+      else setMotion(motionPreference())
+      setUnsaved(({ [key]: _, ...rest }) => rest)
     }
     window.addEventListener('storage', onPreference)
     const refresh = () => setDay(today()),
@@ -380,13 +390,14 @@ function App() {
       return () => clearTimeout(timer)
     }
   }, [notice])
+  const book = demoBook ?? personal?.book ?? empty()
+  const plans = useMemo(() => book.plans?.length ? schedule(book) : [], [book])
   if (!personal && !broken)
     return (
       <div className="fatal">
         <Orbit className="green" size={54} />
       </div>
     )
-  const book = demoBook ?? personal?.book ?? empty()
   const p = totals(book, day)
   const start = !book.accounts.length
   const go = (i: number, filters = cleared) => {
@@ -401,9 +412,16 @@ function App() {
     edit({ type: start ? 'account' : 'entry' })
   }
   const editCap = (category?: string) => edit({ type: 'budget', category })
+  const persistDisplay = (changes: Record<string, string>) => {
+    const failed: Record<string, string> = {}
+    for (const [key, value] of Object.entries(changes)) {
+      try { localStorage.setItem(key, value) } catch { failed[key] = value }
+    }
+    setUnsaved(failed)
+  }
   const toggleMask = () => {
-    localStorage.setItem(maskKey, mask ? 'off' : 'on')
     setMask(!mask)
+    persistDisplay({ ...unsaved, [maskKey]: mask ? 'off' : 'on' })
   }
   const toggleDemo = () => {
     setDemo(demo ? null : { book: sample(day, language), language, day })
@@ -411,8 +429,8 @@ function App() {
     tell('')
   }
   const toggleMotion = () => {
-    localStorage.setItem('cashify.motion', motion ? 'off' : 'on')
     setMotion(!motion)
+    persistDisplay({ ...unsaved, [motionKey]: motion ? 'off' : 'on' })
   }
   const showGoals = () => go(3)
   const txProps = { book, day, edit, more: () => go(1), add }
@@ -447,21 +465,31 @@ function App() {
       // An earlier read must not replace a newer preview, draft or a different ledger.
       if (request === pending.current) edit({ type: 'restore', data,
         revision: typeof source === 'number' ? source : undefined, unreadable: broken })
-    } catch {
-      if (request === pending.current) fail(typeof source === 'number' ? 'versionFailed' : 'backupFailed')
+    } catch (err) {
+      if (request === pending.current) fail(typeof source === 'number' ? 'versionFailed' :
+        err instanceof LedgerError && err.key === 'backupFuture' ? err.key : 'backupFailed')
     }
   }
   const previous = personal && !demo && <PreviousVersions key={personal.revision} revision={personal.revision} preview={restore} />
   const dialog = editor && <Editor {...{ book, day, save, mask }} edit={editor} close={() => edit(null)} />
+  const restoreButton = personal && !demo && <>
+    <button className="ghost" onClick={() => file.current?.click()}><Upload /> {t.restore}</button>
+    <input hidden type="file" accept=".json" ref={file} onChange={(e) => {
+      const source = e.target.files?.[0]
+      if (source) restore(source)
+      e.target.value = ''
+    }} />
+  </>
   if (broken)
     return (
       <div className="fatal">
         <DatabaseBackup />
         <h2>{t.openFailed}</h2>
-        <p>{t.openHint}</p>
+        <p>{personal ? t.recoveryHint : t.openHint}</p>
         <button className="primary" onClick={() => location.reload()}>
           {t.retry}
         </button>
+        {restoreButton}
         {previous}
         {error && <p className="coral" role="alert">{t[error]}</p>}
         {dialog}
@@ -472,6 +500,7 @@ function App() {
     case 0:
       content = (
         <>
+          <Reminders rows={plans} day={day} open={() => go(5)} />
           {start ? (
             <section className="panel hero welcome">
               <Planet motion={motion} />
@@ -627,6 +656,9 @@ function App() {
         go(1, { ...cleared, kind, category, from: dateText(first, true), until: dateText(last, true) })
       } />
       break
+    case 5:
+      content = <Planner rows={plans} day={day} account={book.accounts[0]?.id} mask={mask} edit={edit} />
+      break
     default:
       content = (
         <>
@@ -641,27 +673,13 @@ function App() {
                   <Download />
                   {t.backup}
                 </button>
-                <button className="ghost" onClick={() => file.current?.click()}>
-                  <Upload />
-                  {t.restore}
-                </button>
+                {restoreButton}
                 <button className="ghost" onClick={() => output(book.entries)}>
                   <FileDown />
                   {t.exportCsv}
                 </button>
               </div>
             )}
-            <input
-              hidden
-              type="file"
-              accept=".json"
-              ref={file}
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) restore(f)
-                e.target.value = ''
-              }}
-            />
           </section>
           {previous}
           <section className="panel block settings">
@@ -680,7 +698,7 @@ function App() {
           </section>
           <section className="panel block settings">
             <h2>{t.about}</h2>
-            <p>{t.version} <bdi dir="ltr">{digits('0.4.0')}</bdi> {t.platform}</p>
+            <p>{t.version} <bdi dir="ltr">{digits('0.5.0')}</bdi> {t.platform}</p>
             <p>{t.transferBackup}</p>
             <button className="link" onClick={toggleDemo}>
               {demo ? t.exitDemo : t.enterDemo}
@@ -768,7 +786,11 @@ function App() {
         </div>
       </main>
       {dialog}
-      {notice && (
+      {Object.keys(unsaved).length ? <div className="toast preference-error" role="alert">
+        {t.displayUnsaved}
+        <button className="link" onClick={() => persistDisplay(unsaved)}>{t.retry}</button>
+        <button className="link" onClick={() => setUnsaved({})}>{t.close}</button>
+      </div> : notice && (
         <div className="toast line" role="status">
           <Check />
           {t[notice]}

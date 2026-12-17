@@ -29,7 +29,13 @@ export type Entry = {
   category: string
   amount: number
   note: string
+  payment?: { plan: string; index: number }
 }
+export type Plan = { id: string; name: string; amount: number; start: number } & (
+  | { kind: 'debt' | 'credit'; paid: number }
+  | { kind: 'monthly' | 'weekly'; category: string }
+  | { kind: 'installment'; category: string; count: number }
+)
 export type Account = { id: string; name: string; opening: number }
 export type Goal = { id: string; name: string; target: number; saved: number }
 export type Ledger = {
@@ -39,6 +45,7 @@ export type Ledger = {
   goals: Goal[]
   limits: Record<string, number>
   categoryLimits?: Record<string, Record<string, number>>
+  plans?: Plan[]
 }
 export const empty = (): Ledger => ({ version: 1, accounts: [], entries: [], goals: [], limits: {} })
 export const uid = () => crypto.randomUUID()
@@ -73,6 +80,52 @@ export function parseDate(value: string) {
   if (!/^\d{4}[/\-]\d{1,2}[/\-]\d{1,2}$/.test(s)) return NaN
   const [y, m, d] = s.split(/[/\-]/).map(Number)
   return y >= 1200 && y < 1600 && isValidJalaaliDate(y, m, d) ? j2d(y, m, d) : NaN
+}
+function monthsRemaining(start: number) {
+  const { jy, jm } = d2j(start)
+  return (1600 - jy) * 12 - jm + 1
+}
+function occurrenceCount(plan: Plan) {
+  if (plan.kind === 'installment') return plan.count
+  if (plan.kind === 'weekly') return Math.ceil((j2d(1600, 1, 1) - plan.start) / 7)
+  return monthsRemaining(plan.start)
+}
+
+// Anchor to the original day so a short Esfand never shifts later installments.
+function dueDate(plan: Plan, index: number) {
+  if (plan.kind === 'weekly') return plan.start + 7 * index
+  const month = period(plan.start, index)
+  return Math.min(month.last, month.first + d2j(plan.start).jd - 1)
+}
+
+export function schedule(book: Ledger) {
+  const paid = new Map<string, Set<number>>()
+  for (const { payment } of book.entries) {
+    if (!payment) continue
+    const indices = paid.get(payment.plan) ?? new Set<number>()
+    indices.add(payment.index)
+    paid.set(payment.plan, indices)
+  }
+  return (book.plans ?? []).map(plan => {
+    if ('paid' in plan) return { plan, due: plan.paid === plan.amount ? null : plan.start, index: 0, completed: 0 }
+    const done = paid.get(plan.id)
+    let index = 0
+    while (done?.has(index)) index++
+    const due = index < occurrenceCount(plan) ? dueDate(plan, index) : null
+    return { plan, due, index, completed: done?.size ?? 0 }
+  }).sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity))
+}
+
+export function removePlan(book: Ledger, id: string): Ledger {
+  return {
+    ...book,
+    plans: book.plans?.filter(plan => plan.id !== id),
+    entries: book.entries.map(entry => {
+      if (entry.payment?.plan !== id) return entry
+      const { payment, ...expense } = entry
+      return expense
+    }),
+  }
 }
 export function change(e: Entry, id?: string) {
   if (!id) return e.kind === 'transfer' ? 0 : e.kind === 'income' ? e.amount : -e.amount
@@ -118,6 +171,13 @@ export function totals(book: Ledger, day: number, offset = 0) {
     days,
     ...allowance(total, reserved, spent, limit, days),
   }
+}
+export function previousMonth(book: Ledger, day: number, offset = 0) {
+  const current = period(day, offset)
+  const previous = period(day, offset - 1)
+  const end = day >= current.last ? previous.last : Math.min(previous.last, previous.first + day - current.first)
+  const rows = book.entries.filter(e => e.date >= previous.first && e.date <= end)
+  return { ...previous, end, ...flows(rows) }
 }
 export function trend(book: Ledger, day: number, count: number) {
   const points = Array<number>(count).fill(0)
@@ -218,7 +278,8 @@ export function validate(raw: unknown): Ledger {
   const ids = new Set<string>()
   const name = (n: string) => typeof n === 'string' && n.trim() && n.length <= 45
   const cash = (n: number, zero = false) => Number.isSafeInteger(n) && n >= (zero ? 0 : 1) && n < 1e15
-  for (const row of [...book.accounts, ...book.entries, ...book.goals]) {
+  requireValid(book.plans === undefined || Array.isArray(book.plans), badFile)
+  for (const row of [...book.accounts, ...book.entries, ...book.goals, ...(book.plans ?? [])]) {
     requireValid(
       typeof row?.id === 'string' && /^[\w-]{1,64}$/.test(row.id) && !ids.has(row.id),
       badFile,
@@ -226,6 +287,26 @@ export function validate(raw: unknown): Ledger {
     ids.add(row.id)
   }
   const accounts = new Set(book.accounts.map((a) => a.id))
+  const validDay = (day: number) => Number.isInteger(day) && day >= j2d(1200, 1, 1) && day < j2d(1600, 1, 1)
+  const plans = new Map<string, Plan>()
+  const payments = new Set<string>()
+  let outstanding = 0
+  for (const plan of book.plans ?? []) {
+    requireValid(name(plan.name) && cash(plan.amount) && validDay(plan.start), 'invalidPlan')
+    if (plan.kind === 'debt' || plan.kind === 'credit') {
+      requireValid(cash(plan.paid, true) && plan.paid <= plan.amount && !('category' in plan), 'invalidPlan')
+      outstanding += plan.amount - plan.paid
+    } else {
+      requireValid((plan.kind === 'weekly' || plan.kind === 'monthly' || plan.kind === 'installment') &&
+        categories.expense.includes(plan.category) && !('paid' in plan), 'invalidPlan')
+      if (plan.kind === 'installment') {
+        requireValid(Number.isSafeInteger(plan.count) && plan.count > 0 &&
+          plan.count <= monthsRemaining(plan.start) && Number.isSafeInteger(plan.amount * plan.count), 'invalidPlan')
+      }
+    }
+    plans.set(plan.id, plan)
+  }
+  requireValid(Number.isSafeInteger(outstanding), 'tooLarge')
   const names = new Set<string>()
   for (const a of book.accounts) {
     requireValid(name(a.name) && !names.has(a.name.trim()), 'uniqueAccount')
@@ -241,10 +322,16 @@ export function validate(raw: unknown): Ledger {
         e.note.length <= 180,
       badFile,
     )
-    requireValid(
-      Number.isInteger(e.date) && e.date >= j2d(1200, 1, 1) && e.date < j2d(1600, 1, 1),
-      'invalidDate',
-    )
+    requireValid(validDay(e.date), 'invalidDate')
+    if (e.payment !== undefined) {
+      const plan = plans.get(e.payment?.plan)
+      requireValid(plan && 'category' in plan && e.kind === 'expense', 'invalidPlan')
+      const { index } = e.payment
+      const key = `${plan.id}:${index}`
+      requireValid(Number.isSafeInteger(index) && index >= 0 && index < occurrenceCount(plan) &&
+        !payments.has(key), 'invalidPlan')
+      payments.add(key)
+    }
     requireValid(
       accounts.has(e.account) &&
         (e.kind === 'transfer' ? accounts.has(e.to) && e.to !== e.account : e.to === ''),

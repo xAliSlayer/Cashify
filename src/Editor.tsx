@@ -10,6 +10,7 @@ import {
   parseDate,
   period,
   price,
+  removePlan,
   setCap,
   uid,
   validate,
@@ -18,12 +19,14 @@ import {
   type Goal,
   type Kind,
   type Ledger,
+  type Plan,
 } from './finance.ts'
 
 export type Edit =
   | { type: 'entry'; item?: Entry; draft?: Omit<Entry, 'id'> }
   | { type: 'account'; item?: Account }
   | { type: 'goal'; item?: Goal }
+  | { type: 'plan'; item?: Plan }
   | { type: 'budget'; category?: string }
   | { type: 'restore'; data: Ledger; revision?: number; unreadable?: boolean }
 
@@ -109,12 +112,13 @@ function TxFields({ item, book, day }: { item?: Omit<Entry, 'id'>; book: Ledger;
     <>
       <div className="tabs kind">
         {(Object.keys(types) as Kind[]).map((k) => (
-          <button type="button" key={k} aria-pressed={kind === k} onClick={() => select(k)}>
+          <button type="button" key={k} disabled={!!item?.payment && k !== 'expense'} aria-pressed={kind === k} onClick={() => select(k)}>
             {types[k]}
           </button>
         ))}
       </div>
       <input type="hidden" name="kind" value={kind} />
+      {item?.payment && <small>{t.linked}</small>}
       <Amount name="amount" label={t.amount} value={item?.amount} focus />
       <div className="columns equal">
         <label>
@@ -178,6 +182,33 @@ function TxFields({ item, book, day }: { item?: Omit<Entry, 'id'>; book: Ledger;
   )
 }
 
+function PlanFields({ item, day }: { item?: Plan; day: number }) {
+  const { t, categoryName, dateText, digits } = useLocale()
+  const [kind, select] = useState<Plan['kind']>(item?.kind ?? 'debt')
+  const [start, setStart] = useState(dateText(item?.start ?? day, true))
+  const debt = kind === 'debt' || kind === 'credit'
+  return <>
+    <label>{t.planType}
+      <select name="planKind" value={kind} disabled={!!item} onChange={e => select(e.target.value as Plan['kind'])}>
+        {(['debt', 'credit', 'monthly', 'weekly', 'installment'] as const).map(key =>
+          <option value={key} key={key}>{t[key]}</option>)}
+      </select>
+    </label>
+    <label>{t.planName}<input name="name" required dir="auto" maxLength={45} defaultValue={item?.name} /></label>
+    <Amount name="amount" label={debt ? t.planTotal : t.paymentAmount} value={item?.amount} />
+    {debt ? <Amount name="paid" label={t.paid} value={item && 'paid' in item ? item.paid : 0} /> :
+      <div className={kind === 'installment' ? 'columns equal' : ''}>
+        <label>{t.category}<select name="category" defaultValue={item && 'category' in item ? item.category : undefined}>
+          {categories.expense.map(c => <option key={c} value={c}>{categoryName(c)}</option>)}
+        </select></label>
+        {kind === 'installment' && <label>{t.count}<input name="count" inputMode="numeric" dir="ltr" required
+          defaultValue={item?.kind === 'installment' ? digits(item.count) : ''} /></label>}
+      </div>}
+    <DateField day={day} name="start" label={debt ? t.due : t.firstDue} value={start} change={setStart} />
+    <small>{debt ? t.planHint : t.recurringHint}</small>
+  </>
+}
+
 function upsert<T extends { id: string }>(rows: T[], row: T) {
   return rows.some((r) => r.id === row.id)
     ? rows.map((r) => (r.id === row.id ? row : r))
@@ -210,12 +241,13 @@ export function Editor({
     entry: item ? t.editEntry : t.addEntry,
     account: item ? t.editAccount : t.addAccount,
     goal: item ? t.editGoal : t.addGoal,
+    plan: item ? t.editPlan : t.newPlan,
     budget: category ? `${chooseText(`سقف هزینهٔ ${category}`, `${categoryName(category)} cap`)} · ${monthName(p)}` : budgetTitle(monthName(p)),
     restore: edit.type === 'restore' && edit.revision ? t.previous : t.restore,
   }
   const title = titles[edit.type]
-  const deleteTitle = edit.type === 'account' ? t.deleteAccount : edit.type === 'goal' ? t.deleteGoal : t.deleteEntry
-  const confirmation = edit.type === 'account' ? t.confirmAccount : edit.type === 'goal' ? t.confirmGoal : t.confirmEntry
+  const deleteTitle = edit.type === 'plan' ? t.deletePlan : edit.type === 'account' ? t.deleteAccount : edit.type === 'goal' ? t.deleteGoal : t.deleteEntry
+  const confirmation = edit.type === 'plan' ? t.confirmPlan : edit.type === 'account' ? t.confirmAccount : edit.type === 'goal' ? t.confirmGoal : t.confirmEntry
   useEffect(() => {
     const el = ref.current!
     el.showModal()
@@ -247,21 +279,33 @@ export function Editor({
             throw new LedgerError('usedAccount')
           next.accounts = book.accounts.filter((a) => a.id !== id)
         } else if (edit.type === 'entry') next.entries = book.entries.filter((e) => e.id !== id)
+        else if (edit.type === 'plan') next = removePlan(book, id)
         else next.goals = book.goals.filter((g) => g.id !== id)
       } else if (edit.type === 'account')
         next.accounts = upsert(book.accounts, { id, name, opening: num('opening') })
       else if (edit.type === 'goal')
         next.goals = upsert(book.goals, { id, name, target: num('target'), saved: num('saved') })
-      else if (edit.type === 'budget') {
+      else if (edit.type === 'plan') {
+        const kind = edit.item?.kind ?? text('planKind') as Plan['kind']
+        const start = parseDate(text('start'))
+        if (!Number.isFinite(start)) throw new LedgerError('invalidDate')
+        const common = { id, name, start, amount: num('amount') }
+        const category = text('category')
+        const plan: Plan = kind === 'debt' || kind === 'credit' ? { ...common, kind, paid: num('paid') } :
+          kind === 'installment' ? { ...common, kind, category, count: price(text('count')) } :
+          { ...common, kind, category }
+        next.plans = upsert(book.plans ?? [], plan)
+      } else if (edit.type === 'budget') {
         next = setCap(book, p.key, num('limit'), category)
       } else if (edit.type === 'restore') {
         if (!edit.revision && edit.data.entries.some((e) => e.date > day))
-          throw new LedgerError('futureDate')
+          throw new LedgerError('backupFuture')
         next = edit.data
       }
       else {
         const kind = text('kind') as Kind,
           date = parseDate(text('date'))
+        const payment = (edit.item ?? edit.draft)?.payment
         if (date > day) throw new LedgerError('futureDate')
         next.entries = upsert(book.entries, {
           id,
@@ -272,6 +316,7 @@ export function Editor({
           amount: num('amount'),
           category: kind === 'transfer' ? categories.transfer[0] : text('category'),
           note: text('note'),
+          ...(payment && { payment }),
         })
       }
       await save(
@@ -305,6 +350,7 @@ export function Editor({
         {remove && <p>{confirmation}</p>}
         <fieldset className="draft" hidden={remove} disabled={remove || busy}>
             {edit.type === 'entry' && <TxFields item={edit.item ?? edit.draft} book={book} day={day} />}
+            {edit.type === 'plan' && <PlanFields item={edit.item} day={day} />}
             {(edit.type === 'account' || edit.type === 'goal') && (
               <label>
                 {edit.type === 'goal' ? t.goalName : t.accountName}
@@ -348,6 +394,7 @@ export function Editor({
                       {!i && edit.unreadable ? <p>{t.unreadable}</p> : <>
                         <p>{accountsCount(data.accounts.length)} · {goalsCount(data.goals.length)}</p>
                         <p>{entriesCount(data.entries.length)}</p>
+                        {!!data.plans?.length && <p>{t.planCount} · {fmt(data.plans.length)}</p>}
                         <p>{capsCount(Object.keys(data.limits).length + Object.values(data.categoryLimits ?? {})
                           .reduce((n, caps) => n + Object.keys(caps).length, 0))}</p>
                         <small>{t.totalBalance}</small>
